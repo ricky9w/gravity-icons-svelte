@@ -1,0 +1,30 @@
+version: 2
+updates:
+  # A new version of @gravity-ui/icons gets a pull request of its own; merging it releases the package
+  # (release.yml). The other development dependencies are grouped into one pull request.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    versioning-strategy: increase
+    cooldown:
+      default-days: 7
+    groups:
+      dev-dependencies:
+        patterns: ["*"]
+        exclude-patterns: ["@gravity-ui/icons"]
+    commit-message:
+      prefix: build
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
