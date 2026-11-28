@@ -1,0 +1,131 @@
+name: release
+
+# Runs on every push to main. It checks the commit (ci.yml) and, when the version of @gravity-ui/icons has
+# changed since the last release, builds the package, publishes it to npm and creates the GitHub release.
+# Run it by hand to release a change of this package itself.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      level:
+        description: Release at this level even without an upstream change
+        type: choice
+        options: [patch, minor, major]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Check
+    uses: $/.github/workflows/ci.yml
+    permissions:
+      contents: read # check out the repository
+
+  plan:
+    name: Decide the version
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # check out the repository and its release tags
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      upstream: ${{ steps.plan.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the release tags
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: plan
+        env:
+          LEVEL: ${{ inputs.level }}
+        run: node scripts/release-plan.ts "$LEVEL" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build the package
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the repository
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm version "$VERSION" --no-git-tag-version --ignore-scripts
+      - run: npm pack
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: gravity-icons-svelte-${{ needs.plan.outputs.version }}.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job that can publish. It holds the OIDC token npm trusts, runs in the npm environment, and runs
+  # nothing but npm on the tarball the build job made.
+  publish:
+    name: Publish to npm
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/gravity-icons-svelte/v/${{ needs.plan.outputs.version }}
+    permissions:
+      id-token: write # npm trusted publishing and provenance
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: |
+          if [ "$(npm view "gravity-icons-svelte@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "$VERSION is already on npm."
+          else
+            npm publish "gravity-icons-svelte-$VERSION.tgz" --access public
+          fi
+
+  github-release:
+    name: Create the GitHub release
+    needs: [plan, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the tag and the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      UPSTREAM: ${{ needs.plan.outputs.upstream }}
+    steps:
+      - run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "v$VERSION already exists."
+            exit 0
+          fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" \
+            --notes "Icons from @gravity-ui/icons $UPSTREAM ([upstream release](https://github.com/gravity-ui/icons/releases/tag/v$UPSTREAM))."
