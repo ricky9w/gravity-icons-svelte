@@ -91,7 +91,7 @@ npm test        # every icon compiles and renders exactly its upstream SVG
 
 ## Releases
 
-Dependabot (`.github/dependabot.yml`) checks npm daily. A new version of @gravity-ui/icons gets a pull request of its own once it is seven days old; the other development dependencies share one pull request, and the actions used by the workflows another, weekly. `ci.yml` checks every pull request.
+Dependabot (`.github/dependabot.yml`) checks npm daily. A new version of @gravity-ui/icons gets a pull request of its own once it is seven days old. Minor and patch updates of the other development dependencies share one pull request, a major update gets its own, and the actions used by the workflows are updated weekly in another. `ci.yml` checks every pull request.
 
 `release.yml` runs on every push to `main`:
 
