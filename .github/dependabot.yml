@@ -1,7 +1,8 @@
 version: 2
 updates:
   # A new version of @gravity-ui/icons gets a pull request of its own; merging it releases the package
-  # (release.yml). The other development dependencies are grouped into one pull request.
+  # (release.yml). Minor and patch updates of the other development dependencies share one pull request;
+  # a major update gets its own.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -13,6 +14,14 @@ updates:
       dev-dependencies:
         patterns: ["*"]
         exclude-patterns: ["@gravity-ui/icons"]
+        update-types: [minor, patch]
+    ignore:
+      # svelte-check supports TypeScript 5 and 6 only (its peer dependency). Remove once it accepts 7.
+      - dependency-name: typescript
+        versions: [">=7"]
+      # The types follow the Node.js version in .nvmrc, the oldest one the scripts and CI run on.
+      - dependency-name: "@types/node"
+        versions: [">=25"]
     commit-message:
       prefix: build
       include: scope
