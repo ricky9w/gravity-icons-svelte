@@ -125,4 +125,10 @@ describe("rendering", () => {
   test("a class is added to the icon's own", async () => {
     assert.equal((await draw("icons/folder-fill", { class: "on" })).attributes.class, "gravity-icon gravity-icon-folder-fill on");
   });
+
+  test("a name passed in leaves the icon's own name and class", async () => {
+    const { attributes } = await draw("icons/folder", { name: "other" });
+    assert.equal(attributes.class, "gravity-icon gravity-icon-folder");
+    assert.equal(attributes.name, undefined);
+  });
 });
