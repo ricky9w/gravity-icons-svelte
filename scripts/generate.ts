@@ -101,7 +101,7 @@ function componentSource(file: string, icon: Icon, version: string): string {
     ...script,
     `</script>`,
     ``,
-    `<Icon name="${file}"${grid} {...props}>${toSvelte(icon)}</Icon>`,
+    `<Icon${grid} {...props} name="${file}">${toSvelte(icon)}</Icon>`,
     ``,
   ].join("\n");
 }

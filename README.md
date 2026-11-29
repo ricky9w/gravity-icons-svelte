@@ -56,15 +56,19 @@ let icon: Component<IconProps>;
 `Icon` is the root every icon is drawn in. Draw on the same 16 × 16 grid and the result takes the same props, classes and accessibility behaviour:
 
 ```svelte
-<script>
+<script lang="ts">
   import Icon from "gravity-icons-svelte/icon";
-  let props = $props();
+  import type { IconProps } from "gravity-icons-svelte";
+
+  let props: IconProps = $props();
 </script>
 
-<Icon name="brain" {...props}>
+<Icon {...props} name="brain">
   <path fill="currentColor" d="…" />
 </Icon>
 ```
+
+Give `name` after the props, as the package's own icons do. `name` is also an attribute of `<svg>`, so a `name` passed in would otherwise replace the icon's own, together with its class, and TypeScript reports the clash.
 
 ## Icon data
 
