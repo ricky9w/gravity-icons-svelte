@@ -1,6 +1,6 @@
 # Agent instructions
 
-Read `README.md` before planning or changing this repository. When it sits inside the `build-my-agent` workspace, also read `../../README.md` and `../../AGENTS.md`.
+Read `README.md` before planning or changing this repository.
 
 ## Rules
 
